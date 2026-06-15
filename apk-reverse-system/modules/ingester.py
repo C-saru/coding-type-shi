@@ -179,42 +179,32 @@ class APKIngester:
             with zipfile.ZipFile(file_path, 'r') as zf:
                 namelist = zf.namelist()
                 
-                # Detectar librerías nativas
-                if any(name.startswith('lib/') and name.endswith('.so') for name in namelist):
-                    features['has_native_libs'] = True
-                
-                # Detectar Unity
-                unity_indicators = [
-                    'lib/mono/',
-                    'assets/bin/Data/',
-                    'libil2cpp.so',
-                    'global-metadata.dat'
-                ]
-                if any(ind in namelist or any(ind in name for name in namelist) for ind in unity_indicators):
-                    features['has_unity_libs'] = True
-                    features['detected_frameworks'].append('Unity')
-                
-                # Detectar React Native
-                react_indicators = [
-                    'index.android.bundle',
-                    'libreactnativejni.so',
-                    'libhermes.so',
-                    'assets/index.android.bundle'
-                ]
-                if any(ind in namelist or any(ind in name for name in namelist) for ind in react_indicators):
-                    features['has_react_native'] = True
-                    features['detected_frameworks'].append('React Native')
-                
-                # Detectar Xamarin
-                if any('Mono' in name or 'Xamarin' in name for name in namelist):
-                    features['has_xamarin'] = True
-                    features['detected_frameworks'].append('Xamarin')
-                
-                # Detectar Flutter
-                flutter_indicators = ['libflutter.so', 'libapp.so']
-                if any(ind in namelist or any('/' + ind in name for name in namelist) for ind in flutter_indicators):
-                    features['has_flutter'] = True
-                    features['detected_frameworks'].append('Flutter')
+                unity_indicators = ('lib/mono/', 'assets/bin/Data/', 'libil2cpp.so', 'global-metadata.dat')
+                react_indicators = ('index.android.bundle', 'libreactnativejni.so', 'libhermes.so', 'assets/index.android.bundle')
+
+                for name in namelist:
+                    if not features['has_native_libs'] and name.startswith('lib/') and name.endswith('.so'):
+                        features['has_native_libs'] = True
+
+                    if not features['has_unity_libs'] and any(ind in name for ind in unity_indicators):
+                        features['has_unity_libs'] = True
+
+                    if not features['has_react_native'] and any(ind in name for ind in react_indicators):
+                        features['has_react_native'] = True
+
+                    if not features['has_xamarin'] and ('Mono' in name or 'Xamarin' in name):
+                        features['has_xamarin'] = True
+
+                    if not features['has_flutter'] and (name in ('libflutter.so', 'libapp.so') or any(f'/{ind}' in name for ind in ('libflutter.so', 'libapp.so'))):
+                        features['has_flutter'] = True
+
+                    if features['has_native_libs'] and features['has_unity_libs'] and features['has_react_native'] and features['has_xamarin'] and features['has_flutter']:
+                        break
+
+                if features['has_unity_libs']: features['detected_frameworks'].append('Unity')
+                if features['has_react_native']: features['detected_frameworks'].append('React Native')
+                if features['has_xamarin']: features['detected_frameworks'].append('Xamarin')
+                if features['has_flutter']: features['detected_frameworks'].append('Flutter')
                     
         except Exception as e:
             features['detection_error'] = str(e)
