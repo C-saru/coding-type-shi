@@ -232,6 +232,11 @@ class APKExecutor:
             with zipfile.ZipFile(apk_path, 'r') as zf:
                 for name in zf.namelist():
                     if name.endswith('.so'):
+                        # Zip Slip mitigation
+                        target_path = os.path.realpath(os.path.join(native_dir, name))
+                        if not target_path.startswith(os.path.realpath(native_dir) + os.sep):
+                            logger.warning(f"Possible path traversal detected and skipped: {name}")
+                            continue
                         zf.extract(name, native_dir)
                         so_files.append(os.path.join(native_dir, name))
         except Exception as e:
