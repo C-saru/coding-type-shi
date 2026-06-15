@@ -106,6 +106,18 @@ class ApktoolWrapper:
         Returns:
             Dict con resultado
         """
+        if apk_path.startswith('-'):
+            return {
+                'success': False,
+                'error': f"Security Error in decode: Invalid apk_path '{apk_path}'. Paths cannot start with '-' to prevent argument injection."
+            }
+
+        if output_dir.startswith('-'):
+            return {
+                'success': False,
+                'error': f"Security Error in decode: Invalid output_dir '{output_dir}'. Paths cannot start with '-' to prevent argument injection."
+            }
+
         cmd = [self.apktool_path, "d"]
         
         if no_src:
@@ -169,6 +181,18 @@ class ApktoolWrapper:
         Returns:
             Dict con resultado
         """
+        if input_dir.startswith('-'):
+            return {
+                'success': False,
+                'error': f"Security Error in build: Invalid input_dir '{input_dir}'. Paths cannot start with '-' to prevent argument injection."
+            }
+
+        if output_apk.startswith('-'):
+            return {
+                'success': False,
+                'error': f"Security Error in build: Invalid output_apk '{output_apk}'. Paths cannot start with '-' to prevent argument injection."
+            }
+
         cmd = [self.apktool_path, "b"]
         
         if force:
