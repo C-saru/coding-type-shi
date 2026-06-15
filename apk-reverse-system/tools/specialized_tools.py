@@ -129,18 +129,16 @@ class Il2CppDumperWrapper:
             with zipfile.ZipFile(apk_path, 'r') as zf:
                 namelist = zf.namelist()
                 
-                # Buscar global-metadata.dat
+                # Buscar global-metadata.dat y libil2cpp.so en una sola iteración
                 for name in namelist:
-                    if 'global-metadata.dat' in name:
+                    if not extracted['global_metadata'] and 'global-metadata.dat' in name:
                         zf.extract(name, output_dir)
                         extracted['global_metadata'] = os.path.join(output_dir, name)
-                        break
-                
-                # Buscar libil2cpp.so (puede estar en diferentes arquitecturas)
-                for name in namelist:
-                    if 'libil2cpp.so' in name:
+                    elif not extracted['libil2cpp'] and 'libil2cpp.so' in name:
                         zf.extract(name, output_dir)
                         extracted['libil2cpp'] = os.path.join(output_dir, name)
+
+                    if extracted['global_metadata'] and extracted['libil2cpp']:
                         break
                 
                 if not extracted['global_metadata'] or not extracted['libil2cpp']:

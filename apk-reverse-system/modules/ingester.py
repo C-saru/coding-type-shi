@@ -74,8 +74,15 @@ class APKIngester:
                 # Verificar archivos esenciales según plataforma
                 namelist = zf.namelist()
                 
-                is_apk = any(n == 'AndroidManifest.xml' for n in namelist)
-                is_ipa = any('Payload/' in n and n.endswith('.app/Info.plist') for n in namelist)
+                is_apk = False
+                is_ipa = False
+                for n in namelist:
+                    if not is_apk and n == 'AndroidManifest.xml':
+                        is_apk = True
+                    if not is_ipa and 'Payload/' in n and n.endswith('.app/Info.plist'):
+                        is_ipa = True
+                    if is_apk or is_ipa:
+                        break
                 
                 if not is_apk and not is_ipa:
                     return False, f"Archivo esencial faltante: AndroidManifest.xml o Info.plist"
@@ -179,42 +186,52 @@ class APKIngester:
             with zipfile.ZipFile(file_path, 'r') as zf:
                 namelist = zf.namelist()
                 
-                # Detectar librerías nativas
-                if any(name.startswith('lib/') and name.endswith('.so') for name in namelist):
-                    features['has_native_libs'] = True
+                unity_indicators = ('lib/mono/', 'assets/bin/Data/', 'libil2cpp.so', 'global-metadata.dat')
+                react_indicators = ('index.android.bundle', 'libreactnativejni.so', 'libhermes.so', 'assets/index.android.bundle')
+                flutter_indicators = ('/libflutter.so', '/libapp.so', 'libflutter.so', 'libapp.so')
                 
-                # Detectar Unity
-                unity_indicators = [
-                    'lib/mono/',
-                    'assets/bin/Data/',
-                    'libil2cpp.so',
-                    'global-metadata.dat'
-                ]
-                if any(ind in namelist or any(ind in name for name in namelist) for ind in unity_indicators):
-                    features['has_unity_libs'] = True
-                    features['detected_frameworks'].append('Unity')
+                native_found = False
+                unity_found = False
+                react_found = False
+                xamarin_found = False
+                flutter_found = False
                 
-                # Detectar React Native
-                react_indicators = [
-                    'index.android.bundle',
-                    'libreactnativejni.so',
-                    'libhermes.so',
-                    'assets/index.android.bundle'
-                ]
-                if any(ind in namelist or any(ind in name for name in namelist) for ind in react_indicators):
-                    features['has_react_native'] = True
-                    features['detected_frameworks'].append('React Native')
-                
-                # Detectar Xamarin
-                if any('Mono' in name or 'Xamarin' in name for name in namelist):
-                    features['has_xamarin'] = True
-                    features['detected_frameworks'].append('Xamarin')
-                
-                # Detectar Flutter
-                flutter_indicators = ['libflutter.so', 'libapp.so']
-                if any(ind in namelist or any('/' + ind in name for name in namelist) for ind in flutter_indicators):
-                    features['has_flutter'] = True
-                    features['detected_frameworks'].append('Flutter')
+                for name in namelist:
+                    if not native_found and name.startswith('lib/') and name.endswith('.so'):
+                        native_found = True
+                        features['has_native_libs'] = True
+
+                    if not unity_found:
+                        for ind in unity_indicators:
+                            if ind in name:
+                                unity_found = True
+                                features['has_unity_libs'] = True
+                                features['detected_frameworks'].append('Unity')
+                                break
+
+                    if not react_found:
+                        for ind in react_indicators:
+                            if ind in name:
+                                react_found = True
+                                features['has_react_native'] = True
+                                features['detected_frameworks'].append('React Native')
+                                break
+
+                    if not xamarin_found and ('Mono' in name or 'Xamarin' in name):
+                        xamarin_found = True
+                        features['has_xamarin'] = True
+                        features['detected_frameworks'].append('Xamarin')
+
+                    if not flutter_found:
+                        for ind in flutter_indicators:
+                            if ind in name:
+                                flutter_found = True
+                                features['has_flutter'] = True
+                                features['detected_frameworks'].append('Flutter')
+                                break
+
+                    if native_found and unity_found and react_found and xamarin_found and flutter_found:
+                        break
                     
         except Exception as e:
             features['detection_error'] = str(e)
